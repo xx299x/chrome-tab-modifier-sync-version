@@ -62,6 +62,12 @@ export type Settings = {
 	auto_close_enabled: boolean;
 	auto_close_timeout: number; // en minutes
 	tab_hive_reject_list: string[]; // List of domains to exclude from auto-close
+
+	// Sync
+	gitee_pat?: string;
+	gitee_gist_id?: string;
+	github_pat?: string;
+	github_gist_id?: string;
 };
 
 export type TabModifierSettings = {

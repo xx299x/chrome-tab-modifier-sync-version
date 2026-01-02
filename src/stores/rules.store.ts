@@ -7,6 +7,7 @@ import {
 	_getStorageAsync,
 	_setStorage,
 } from '../common/storage.ts';
+import { SyncService } from '../common/sync.service.ts';
 
 /**
  * Invisible character to append to group
@@ -504,6 +505,79 @@ export const useRulesStore = defineStore('rules', {
 				await _setStorage(tabModifier);
 			} catch (error) {
 				console.error('Failed to load rules:', error);
+			}
+		},
+		// Sync Actions
+		async syncToGitee() {
+			try {
+				if (!this.settings.gitee_pat) {
+					throw new Error('Gitee PAT is missing');
+				}
+				const config = await this.getConfig();
+				if (!config) throw new Error('No config to sync');
+
+				const gistId = await SyncService.uploadToGitee(this.settings.gitee_pat, config, this.settings.gitee_gist_id);
+
+				this.settings.gitee_gist_id = gistId;
+				await this.save();
+
+				return gistId;
+			} catch (error) {
+				console.error('Sync to Gitee failed:', error);
+				throw error;
+			}
+		},
+		async syncFromGitee() {
+			try {
+				if (!this.settings.gitee_pat) {
+					throw new Error('Gitee PAT is missing');
+				}
+				if (!this.settings.gitee_gist_id) {
+					throw new Error('Gitee Gist ID is missing');
+				}
+
+				const config = await SyncService.downloadFromGitee(this.settings.gitee_pat, this.settings.gitee_gist_id);
+
+				await this.setConfig(config);
+			} catch (error) {
+				console.error('Sync from Gitee failed:', error);
+				throw error;
+			}
+		},
+		async syncToGitHub() {
+			try {
+				if (!this.settings.github_pat) {
+					throw new Error('GitHub PAT is missing');
+				}
+				const config = await this.getConfig();
+				if (!config) throw new Error('No config to sync');
+
+				const gistId = await SyncService.uploadToGitHub(this.settings.github_pat, config, this.settings.github_gist_id);
+
+				this.settings.github_gist_id = gistId;
+				await this.save();
+
+				return gistId;
+			} catch (error) {
+				console.error('Sync to GitHub failed:', error);
+				throw error;
+			}
+		},
+		async syncFromGitHub() {
+			try {
+				if (!this.settings.github_pat) {
+					throw new Error('GitHub PAT is missing');
+				}
+				if (!this.settings.github_gist_id) {
+					throw new Error('GitHub Gist ID is missing');
+				}
+
+				const config = await SyncService.downloadFromGitHub(this.settings.github_pat, this.settings.github_gist_id);
+
+				await this.setConfig(config);
+			} catch (error) {
+				console.error('Sync from GitHub failed:', error);
+				throw error;
 			}
 		},
 	},

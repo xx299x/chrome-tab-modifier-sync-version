@@ -210,6 +210,106 @@
 					</div>
 				</div>
 			</div>
+
+		</div>
+
+		<div class="card bg-base-200 mt-4">
+			<div class="card-body">
+				<h2 class="card-title">Sync</h2>
+				<p class="text-sm opacity-70">
+					Sync your rules and settings to Gitee or GitHub Gist. tokens are stored locally.
+				</p>
+
+				<!-- GITEE -->
+				<div class="divider text-xs font-bold">Gitee</div>
+				<div class="grid grid-cols-1 gap-4">
+					<div class="form-control w-full">
+						<label class="label">
+							<span class="label-text">Personal Access Token (PAT)</span>
+						</label>
+						<input
+							v-model="giteePat"
+							type="password"
+							placeholder="Enter your Gitee PAT"
+							class="input input-bordered input-sm w-full"
+							@change="saveSyncSettings"
+						/>
+					</div>
+					<div class="form-control w-full">
+						<label class="label">
+							<span class="label-text">Gist ID (Optional - Auto-filled on upload)</span>
+						</label>
+						<input
+							v-model="giteeGistId"
+							type="text"
+							placeholder="Gist ID"
+							class="input input-bordered input-sm w-full"
+							@change="saveSyncSettings"
+						/>
+					</div>
+					<div class="flex gap-2 mt-2">
+						<button
+							:disabled="!giteePat"
+							class="btn btn-sm btn-primary"
+							@click="syncToGitee"
+						>
+							Upload to Gitee
+						</button>
+						<button
+							:disabled="!giteePat || !giteeGistId"
+							class="btn btn-sm btn-outline btn-primary"
+							@click="syncFromGitee"
+						>
+							Download from Gitee
+						</button>
+					</div>
+				</div>
+
+				<!-- GITHUB -->
+				<div class="divider text-xs font-bold">GitHub</div>
+				<div class="grid grid-cols-1 gap-4">
+					<div class="form-control w-full">
+						<label class="label">
+							<span class="label-text">Personal Access Token (PAT)</span>
+						</label>
+						<input
+							v-model="githubPat"
+							type="password"
+							placeholder="Enter your GitHub PAT"
+							class="input input-bordered input-sm w-full"
+							@change="saveSyncSettings"
+						/>
+					</div>
+					<div class="form-control w-full">
+						<label class="label">
+							<span class="label-text">Gist ID (Optional - Auto-filled on upload)</span>
+						</label>
+						<input
+							v-model="githubGistId"
+							type="text"
+							placeholder="Gist ID"
+							class="input input-bordered input-sm w-full"
+							@change="saveSyncSettings"
+						/>
+					</div>
+					<div class="flex gap-2 mt-2">
+						<button
+							:disabled="!githubPat"
+							class="btn btn-sm btn-primary"
+							@click="syncToGitHub"
+						>
+							Upload to GitHub
+						</button>
+						<button
+							:disabled="!githubPat || !githubGistId"
+							class="btn btn-sm btn-outline btn-primary"
+							@click="syncFromGitHub"
+						>
+							Download from GitHub
+						</button>
+					</div>
+				</div>
+			</div>
 		</div>
 
 		<div class="card bg-base-200 mt-4">
@@ -335,6 +435,12 @@ const newPattern = ref({
 // Auto-Close
 const autoCloseEnabled = ref(rulesStore.settings.auto_close_enabled ?? false);
 const autoCloseTimeout = ref(rulesStore.settings.auto_close_timeout ?? 30);
+
+// Sync
+const giteePat = ref(rulesStore.settings.gitee_pat ?? '');
+const giteeGistId = ref(rulesStore.settings.gitee_gist_id ?? '');
+const githubPat = ref(rulesStore.settings.github_pat ?? '');
+const githubGistId = ref(rulesStore.settings.github_gist_id ?? '');
 
 const themes = _getThemes();
 
@@ -596,10 +702,87 @@ const saveLightweightSettings = async () => {
 	rulesStore.settings.lightweight_mode_patterns = lightweightModePatterns.value;
 	await rulesStore.save();
 
+
 	emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
 		type: 'success',
 		message: 'Settings saved!',
 	});
+};
+
+
+const saveSyncSettings = async () => {
+	rulesStore.settings.gitee_pat = giteePat.value;
+	rulesStore.settings.gitee_gist_id = giteeGistId.value;
+	rulesStore.settings.github_pat = githubPat.value;
+	rulesStore.settings.github_gist_id = githubGistId.value;
+	await rulesStore.save();
+};
+
+const syncToGitee = async () => {
+	try {
+		await saveSyncSettings();
+		const gistId = await rulesStore.syncToGitee();
+		giteeGistId.value = gistId;
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'success',
+			message: 'Uploaded to Gitee successfully!',
+		});
+	} catch (error) {
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'error',
+			message: 'Failed to upload to Gitee',
+		});
+	}
+};
+
+const syncFromGitee = async () => {
+	try {
+		await saveSyncSettings();
+		await rulesStore.syncFromGitee();
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'success',
+			message: 'Downloaded from Gitee successfully!',
+		});
+		// Refresh UI might be needed if settings changed significantly, but store is reactive
+	} catch (error) {
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'error',
+			message: 'Failed to download from Gitee',
+		});
+	}
+};
+
+const syncToGitHub = async () => {
+	try {
+		await saveSyncSettings();
+		const gistId = await rulesStore.syncToGitHub();
+		githubGistId.value = gistId;
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'success',
+			message: 'Uploaded to GitHub successfully!',
+		});
+	} catch (error) {
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'error',
+			message: 'Failed to upload to GitHub',
+		});
+	}
+};
+
+const syncFromGitHub = async () => {
+	try {
+		await saveSyncSettings();
+		await rulesStore.syncFromGitHub();
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'success',
+			message: 'Downloaded from GitHub successfully!',
+		});
+	} catch (error) {
+		emitter.emit(GLOBAL_EVENTS.SHOW_TOAST, {
+			type: 'error',
+			message: 'Failed to download from GitHub',
+		});
+	}
 };
 </script>
 

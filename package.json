@@ -1,5 +1,5 @@
 {
-  "name": "tabee",
+  "name": "tabee-sync",
   "private": true,
   "version": "1.1.4",
   "license": "MIT",
@@ -9,9 +9,9 @@
     "watch:test": "vitest",
     "watch:coverage": "npx vitest --coverage.enabled true",
     "coverage": "npx vitest --run --coverage.enabled true",
-    "dev": "rm -rf ./dist && vite",
+    "dev": "vite",
     "tsc": "vue-tsc",
-    "build": "rm -rf ./dist && vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "build-zip": "rm -rf ./dist && rm -f tabee.zip && yarn build && cd ./dist && zip -r ../tabee.zip *"
   },
